@@ -48,6 +48,28 @@ public class OrderItem {
 		this.order = order;
 	}
 
+	/**
+	 * 格式化后的单价（两位小数）。
+	 * 项目里 fmt 标签库的 pattern 属性不生效，故在 bean 层格式化。
+	 */
+	public String getPriceText() {
+		return String.format("%.2f", price);
+	}
+
+	/**
+	 * 订单项小计 = 单价 × 数量。
+	 */
+	public double getSubtotal() {
+		return price * amount;
+	}
+
+	/**
+	 * 格式化后的小计金额（两位小数）。
+	 */
+	public String getSubtotalText() {
+		return String.format("%.2f", getSubtotal());
+	}
+
 	@Override
 	public String toString() {
 		return "OrderItem{" +

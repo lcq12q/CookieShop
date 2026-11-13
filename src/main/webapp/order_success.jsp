@@ -19,6 +19,7 @@
 	<p>订单金额：<b style="color:#e74c3c;">¥ ${order.total}</b></p>
 	<p>共 <b>${order.amount}</b> 件商品，我们会尽快为你发货～</p>
 	<p style="margin-top:30px;">
+		<a class="btn btn-danger" href="order_pay?orderId=${orderId}">去支付</a>
 		<a class="btn btn-primary" href="index.jsp">继续购物</a>
 		<a class="btn btn-default" href="order_list">查看我的订单</a>
 	</p>

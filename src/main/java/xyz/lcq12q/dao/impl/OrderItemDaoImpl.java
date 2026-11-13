@@ -2,6 +2,7 @@ package xyz.lcq12q.dao.impl;
 
 import xyz.lcq12q.bean.Goods;
 import xyz.lcq12q.bean.OrderItem;
+import xyz.lcq12q.dao.IOrderItemDao;
 import xyz.lcq12q.utils.JDBCUtils;
 
 import java.sql.Connection;
@@ -17,39 +18,28 @@ import java.util.List;
  *   id, price, amount, goods_id, order_id
  */
 public class OrderItemDaoImpl implements IOrderItemDao {
-
 	/**
 	 * 添加订单项。
 	 * @param item
 	 * @return 订单项id
 	 */
 	@Override
-	public int addOrderItem(OrderItem item) {
-		Connection conn = null;
-		PreparedStatement ps = null;
-		ResultSet rs = null;
-		int id = -1;
-		try {
-			conn = JDBCUtils.getConnection();
-			String sql = "INSERT INTO orderitem(price, amount, goods_id, order_id) VALUES(?,?,?,?)";
-			ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
-			ps.setDouble(1, item.getPrice());
-			ps.setInt(2, item.getAmount());
-			ps.setInt(3, item.getGoods() != null ? item.getGoods().getId() : 0);
-			ps.setInt(4, item.getOrder() != null ? item.getOrder().getId() : 0);
-			ps.executeUpdate();
+	public int addOrderItem(Connection conn, OrderItem item) throws Exception {
+		int result = 0;
+		String sql = "INSERT INTO orderitem(price, amount, goods_id, order_id) VALUES(?,?,?,?)";
+		PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+		ps.setDouble(1, item.getPrice());
+		ps.setInt(2, item.getAmount());
+		ps.setInt(3, item.getGoods() != null ? item.getGoods().getId() : 0);
+		ps.setInt(4, item.getOrder() != null ? item.getOrder().getId() : 0);
+		result = ps.executeUpdate();
 
-			rs = ps.getGeneratedKeys();
-			if (rs.next()) {
-				id = rs.getInt(1);
-				item.setId(id);
-			}
-		} catch (Exception e) {
-			e.printStackTrace();
-		} finally {
-			JDBCUtils.close(rs, ps, conn);
+		java.sql.ResultSet rs = ps.getGeneratedKeys();
+		if (rs.next()) {
+			int id = rs.getInt(1);
+			item.setId(id);
 		}
-		return id;
+		return result;
 	}
 
 	/**

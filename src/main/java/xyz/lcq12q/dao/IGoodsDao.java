@@ -1,13 +1,20 @@
 package xyz.lcq12q.dao;
 
-import com.mysql.jdbc.Connection;
+import java.sql.Connection;
 import xyz.lcq12q.bean.Goods;
 
 import java.util.List;
 
 public interface IGoodsDao {
-	// 通过商品id修改商品库存
-	int updateGoodsStock(Connection conn,int id,int stock);
+	/**
+	 * 通过商品id修改商品库存
+	 * @param conn 数据库连接
+	 * @param id 商品id
+	 * @param amount 修改的库存数量（正数表示增加，负数表示减少）
+	 * @return 更新的行数，返回1表示更新成功，返回0表示更新失败，事务回滚（并安全库存扣减）
+	 * @throws Exception 抛出异常
+	 */
+	int updateGoodsStock(Connection conn,int id,int amount) throws Exception;
 	// 分页查询推荐类型商品，给type、pageNumber、pageSize，查询推荐类型商品
 	List<Goods> queryByRecommendType(int type, int pageNumber, int pageSize);
 

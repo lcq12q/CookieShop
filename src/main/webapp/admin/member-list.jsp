@@ -11,7 +11,7 @@
 <html class="x-admin-sm">
 <head lang="zh-CN">
 	<meta charset="UTF-8">
-	<title>欢迎页面-X-admin2.2</title>
+	<title>客户管理</title>
 	<meta name="renderer" content="webkit">
 	<meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">

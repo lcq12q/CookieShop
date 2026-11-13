@@ -1,11 +1,13 @@
-package xyz.lcq12q.dao.impl;
+package xyz.lcq12q.dao;
 
+import java.sql.Connection;
 import xyz.lcq12q.bean.OrderItem;
 
 import java.util.List;
 
 public interface IOrderItemDao {
-	int addOrderItem(OrderItem orderItem);
+	// 在事务中写入订单项（conn 为同一事务连接），返回受影响行数
+	int addOrderItem(Connection conn, OrderItem item) throws Exception;
 
 	// 根据订单号查询该订单下的所有订单项（含商品名称、封面）
 	List<OrderItem> queryItemsByOrderId(int orderId);

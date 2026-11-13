@@ -117,4 +117,14 @@ public class Order {
 		}
 		return datetime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
 	}
+
+	/**
+	 * 格式化后的订单总金额（两位小数）。
+	 *
+	 * <p>项目里的 JSTL fmt 标签库存在版本混杂问题（fmt:formatNumber 的 pattern
+	 * 属性不生效），因此金额统一在 bean 层格式化，JSP 直接输出字符串。</p>
+	 */
+	public String getTotalText() {
+		return String.format("%.2f", total);
+	}
 }

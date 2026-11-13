@@ -11,7 +11,9 @@ import xyz.lcq12q.bean.Order;
 import xyz.lcq12q.bean.OrderItem;
 import xyz.lcq12q.bean.User;
 import xyz.lcq12q.service.IOrderService;
+import xyz.lcq12q.service.IUserService;
 import xyz.lcq12q.service.impl.OrderServiceImpl;
+import xyz.lcq12q.service.impl.UserServiceImpl;
 import xyz.lcq12q.utils.Cart;
 import xyz.lcq12q.utils.CartItem;
 
@@ -33,10 +35,12 @@ import java.util.List;
 public class OrderSubmitServlet extends HttpServlet {
 
 	private IOrderService orderService = new OrderServiceImpl();
+	private IUserService userService = new UserServiceImpl();
 
 	@Override
 	protected void doGet(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
-		doPost(req, res);
+		// 下单必须先经过确认页（查看/编辑收货地址），不允许直接 GET 下单
+		res.sendRedirect(req.getContextPath() + "/order_confirm.jsp");
 	}
 
 	@Override
@@ -62,11 +66,23 @@ public class OrderSubmitServlet extends HttpServlet {
 		order.setAmount(cart.getTotalCount());
 		order.setStatus(1);                       // 1:未付款
 		order.setPaytype(1);                      // 1:支付宝（默认）
-		order.setName(user.getName());
-		order.setPhone(user.getPhone());
-		order.setAddress(user.getAddress());
+		// 收货信息：优先使用确认页表单提交的值；若未填写则回退到用户默认资料
+		String orderName = trimTo(req.getParameter("name"), user.getName());
+		String orderPhone = trimTo(req.getParameter("phone"), user.getPhone());
+		String orderAddress = trimTo(req.getParameter("address"), user.getAddress());
+		order.setName(orderName);
+		order.setPhone(orderPhone);
+		order.setAddress(orderAddress);
 		order.setDatetime(LocalDateTime.now());
 		order.setUser(user);
+
+		// 3.1 若勾选“保存为默认收货地址”，把编辑后的地址回写到用户资料（session 中的 loginUser 即该对象引用，自动同步）
+		if ("on".equals(req.getParameter("saveAddress"))) {
+			user.setName(orderName);
+			user.setPhone(orderPhone);
+			user.setAddress(orderAddress);
+			userService.updateUserInfo(user);
+		}
 
 		// 4. 组装订单项
 		List<OrderItem> items = new ArrayList<>();
@@ -76,22 +92,31 @@ public class OrderSubmitServlet extends HttpServlet {
 			oi.setGoods(g);
 			oi.setAmount(ci.getQuantity());
 			oi.setPrice(g.getPrice());
+			oi.setOrder(order); // 设置所属订单（orderitem.order_id 外键）；同一对象引用，落库回填 id 后循环内即可读到
 			items.add(oi);
 		}
 		order.setOrderItems(items);
 
 		// 5. 落库（内部会逐条写入订单项并扣减库存）
-		int orderId = orderService.addOrder(order);
+		boolean success = orderService.addOrder(order);
 
 		// 6. 成功则清空购物车并展示结果
-		if (orderId > 0) {
+		if (success) {
 			session.removeAttribute("cart");
 			req.setAttribute("order", order);
-			req.setAttribute("orderId", orderId);
+			// OrderDaoImpl.addOrder 落库后已将自增主键回填到 order.getId()
+			req.setAttribute("orderId", order.getId());
 			req.getRequestDispatcher("/order_success.jsp").forward(req, res);
 		} else {
 			req.setAttribute("errorMsg", "下单失败，请稍后再试");
 			req.getRequestDispatcher("/goods_cart.jsp").forward(req, res);
 		}
+	}
+
+	/**
+	 * 若提交值非空则采用提交值，否则回退到默认资料。
+	 */
+	private static String trimTo(String value, String fallback) {
+		return (value != null && !value.trim().isEmpty()) ? value.trim() : fallback;
 	}
 }

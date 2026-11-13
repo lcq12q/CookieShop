@@ -55,7 +55,7 @@
 			<div class="cart-header col-md-12">
 				<hr>
 				<h3>订单总金额: ¥ <span id="cart-total-amount">${cart.totalPrice}</span></h3>
-				<a class="btn btn-success btn-lg" style="margin-left:74%" href="order_submit">提交订单</a>
+				<a class="btn btn-success btn-lg" style="margin-left:74%" href="order_confirm.jsp">提交订单</a>
 			</div>
 		</div>
 	</div>

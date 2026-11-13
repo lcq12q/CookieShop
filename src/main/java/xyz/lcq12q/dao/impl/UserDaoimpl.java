@@ -232,7 +232,9 @@ public class UserDaoimpl implements IUserDao {
 	public User selectById(int id) {
 		// 示例：通过 SQL "SELECT * FROM user WHERE id = ?" 查询单条记录并封装为 User 对象
 		// 具体取决于你项目里使用的持久层工具（如 DbUtils, MyBatis 或 原生 JDBC）
-		String  sql = "select username, email, name, phone, address from user where id = ?";
+		// 必须带上 id 列，否则 BeanHandler 造出的 User.id 为 0，
+		// 下单时 orders.user_id 写入 0 会触发外键约束失败
+		String  sql = "select id, username, email, name, phone, address from user where id = ?";
 		// 执行查询并返回 User 对象
 		try {
 			return queryRunner.query(sql,new BeanHandler<>(User.class),id);

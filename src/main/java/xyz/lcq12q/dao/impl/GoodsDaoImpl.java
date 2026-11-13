@@ -4,7 +4,6 @@ import xyz.lcq12q.bean.Goods;
 import xyz.lcq12q.bean.Type;
 import xyz.lcq12q.dao.IGoodsDao;
 import xyz.lcq12q.utils.JDBCUtils;
-import xyz.lcq12q.utils.Page;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -22,8 +21,18 @@ public class GoodsDaoImpl implements IGoodsDao {
 	 * @return 更新结果，1表示成功，0表示失败
 	 */
 	@Override
-	public int updateGoodsStock(com.mysql.jdbc.Connection conn, int id, int stock) {
-		return 0;
+	public int updateGoodsStock(Connection conn, int id, int amount) throws Exception {
+		int result = 0;
+		String sql = "UPDATE goods SET stock = stock - ? WHERE id = ? and stock >= ?";  // 解决下单时的并发问题
+		PreparedStatement ps = conn.prepareStatement(sql);
+		ps.setInt(1,amount);
+		ps.setInt(2,id);
+		ps.setInt(3,amount);
+		result = ps.executeUpdate();
+		if (result <= 0) {
+			throw new Exception("库存不足");
+		}
+		return result;
 	}
 
 	/**

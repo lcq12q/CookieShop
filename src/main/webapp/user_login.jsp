@@ -98,7 +98,7 @@
 							// } else {
 							// 	window.location.href = 'index.jsp'
 							// }
-							window.location.href = 'index.jsp'
+							window.location.href = 'index'
 						})
 					} else if (res.code ===  -1){
 						layer.msg("账号或密码不能为空",{
