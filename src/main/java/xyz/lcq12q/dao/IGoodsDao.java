@@ -50,4 +50,19 @@ public interface IGoodsDao {
 	int queryByTypeIdCount(int typeid);
 
 	void updateGoods(Goods goods);
+
+	// 添加商品
+	boolean addGoods(Goods goods) throws Exception;
+
+	/**
+	 * 完整更新商品信息（名称/介绍/价格/库存/类目，图片可选更新）
+	 * @return 更新行数
+	 */
+	int updateGoodsInfo(Goods goods) throws Exception;
+
+	/**
+	 * 删除商品：先清除推荐关联，再删商品。
+	 * @return 1=成功，0=不存在，-1=该商品已有关联订单不可删除
+	 */
+	int deleteById(int id) throws Exception;
 }

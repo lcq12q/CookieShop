@@ -264,9 +264,12 @@ public class UserDaoimpl implements IUserDao {
 	public int delete(int id) {
 		String sql = "delete from user where id = ?";
 		try {
-			return queryRunner.update(sql,id);
+			return queryRunner.update(sql, id);
 		} catch (SQLException e) {
-			e.printStackTrace();
+			// 外键约束冲突（用户仍有关联订单等数据）时返回 -1，便于上层给出明确提示，而非吞成"记录不存在"
+			if (e.getMessage() != null && e.getMessage().contains("foreign key constraint fails")) {
+				return -1;
+			}
 			return 0;
 		}
 	}

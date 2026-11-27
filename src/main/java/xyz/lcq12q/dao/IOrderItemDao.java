@@ -11,4 +11,7 @@ public interface IOrderItemDao {
 
 	// 根据订单号查询该订单下的所有订单项（含商品名称、封面）
 	List<OrderItem> queryItemsByOrderId(int orderId);
+
+	// 在事务中删除某订单下的所有订单项（先于订单主表删除，避免外键阻挡）
+	int deleteByOrderId(Connection conn, int orderId) throws Exception;
 }

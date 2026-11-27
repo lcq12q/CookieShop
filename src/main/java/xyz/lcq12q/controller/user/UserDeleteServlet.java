@@ -50,6 +50,9 @@ public class UserDeleteServlet extends HttpServlet {
 
 			if (result > 0) {
 				res.getWriter().print("{\"code\":0,\"msg\":\"删除成功\"}");
+			} else if (result == -1) {
+				// -1：外键约束拦截，说明该用户仍有关联订单等数据，不能硬删
+				res.getWriter().print("{\"code\":1,\"msg\":\"该用户存在关联订单等数据，无法删除\"}");
 			} else {
 				res.getWriter().print("{\"code\":1,\"msg\":\"删除失败，记录可能不存在\"}");
 			}

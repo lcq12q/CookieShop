@@ -554,6 +554,108 @@ public class GoodsDaoImpl implements IGoodsDao {
 		}
 	}
 
+	/**
+	 * 添加商品
+	 * @param goods 商品对象
+	 * @return 添加结果，true表示成功，false表示失败
+	 */
+	@Override
+	public boolean addGoods(Goods goods) throws Exception {
+		boolean result = false;
+		try (Connection conn = JDBCUtils.getConnection()) {
+			String sql = "INSERT INTO goods (name, cover, image1, image2, price, intro, stock, type_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+			PreparedStatement ps = conn.prepareStatement(sql);
+			ps.setString(1, goods.getName());
+			ps.setString(2, goods.getCover());
+			ps.setString(3, goods.getImage1());
+			ps.setString(4, goods.getImage2());
+			ps.setDouble(5, goods.getPrice());
+			ps.setString(6, goods.getIntro());
+			ps.setInt(7, goods.getStock());
+			ps.setInt(8, goods.getType().getId());
+
+			int rowsAffected = ps.executeUpdate();
+			result = rowsAffected > 0;
+		} catch (SQLException e) {
+			e.printStackTrace();
+			throw new Exception("添加商品失败", e);
+
+		}
+		return result;
+	}
+
+	/**
+	 * 完整更新商品信息（图片字段传 null 或空则保留原值）
+	 */
+	@Override
+	public int updateGoodsInfo(Goods goods) throws Exception {
+		String sql = "UPDATE goods SET name=?, cover=COALESCE(NULLIF(?, ''), cover), "
+				+ "image1=COALESCE(NULLIF(?, ''), image1), image2=COALESCE(NULLIF(?, ''), image2), "
+				+ "price=?, intro=?, stock=?, type_id=? WHERE id=?";
+		try (Connection conn = JDBCUtils.getConnection();
+			 PreparedStatement ps = conn.prepareStatement(sql)) {
+			ps.setString(1, goods.getName());
+			ps.setString(2, goods.getCover());
+			ps.setString(3, goods.getImage1());
+			ps.setString(4, goods.getImage2());
+			ps.setDouble(5, goods.getPrice());
+			ps.setString(6, goods.getIntro());
+			ps.setInt(7, goods.getStock());
+			ps.setInt(8, goods.getType().getId());
+			ps.setInt(9, goods.getId());
+			return ps.executeUpdate();
+		} catch (SQLException e) {
+			e.printStackTrace();
+			throw new Exception("修改商品失败", e);
+		}
+	}
+
+	/**
+	 * 删除商品：先清除推荐关联，再删商品；若已关联订单则不可删除。
+	 * @return 1=成功，0=不存在，-1=已关联订单不可删除
+	 */
+	@Override
+	public int deleteById(int id) throws Exception {
+		Connection conn = null;
+		try {
+			conn = JDBCUtils.getConnection();
+			conn.setAutoCommit(false);
+			// 先删推荐关联，避免 recommend 外键阻挡
+			try (PreparedStatement ps = conn.prepareStatement("DELETE FROM recommend WHERE goods_id = ?")) {
+				ps.setInt(1, id);
+				ps.executeUpdate();
+			}
+			// 再删商品
+			int rows;
+			try (PreparedStatement ps = conn.prepareStatement("DELETE FROM goods WHERE id = ?")) {
+				ps.setInt(1, id);
+				rows = ps.executeUpdate();
+			}
+			conn.commit();
+			return rows;
+		} catch (SQLException e) {
+			if (conn != null) {
+				try {
+					conn.rollback();
+				} catch (SQLException ignore) {
+				}
+			}
+			// 订单项外键约束：该商品已出现在订单里，禁止删除
+			if (e.getMessage() != null && e.getMessage().contains("foreign key constraint fails")) {
+				return -1;
+			}
+			throw new Exception("删除商品失败", e);
+		} finally {
+			if (conn != null) {
+				try {
+					conn.setAutoCommit(true);
+					conn.close();
+				} catch (SQLException ignore) {
+				}
+			}
+		}
+	}
+
 	void main() {
 		GoodsDaoImpl gd = new GoodsDaoImpl();
 //		List<Goods> list = gd.queryAllByRecommendId(1);

@@ -65,13 +65,13 @@
 									<div class="radio">
 										<label>
 											<input type="radio" name="paytype" value="1" ${order.paytype == 1 ? 'checked' : ''}> 支付宝
-											<img src="./order_submit_files/alipay.jpg" alt="支付宝支付">
+											<img src="images/alipay.jpg" alt="支付宝支付" width="100">
 										</label>
 									</div>
 									<div class="radio">
 										<label>
 											<input type="radio" name="paytype" value="2" ${order.paytype == 2 ? 'checked' : ''}> 微信支付
-											<img src="./order_submit_files/wechat.jpg" alt="微信支付">
+											<img src="images/wechat.jpg" alt="微信支付" width="100">
 										</label>
 									</div>
 									<button type="submit" class="btn btn-danger btn-lg" style="margin-top:10px;">

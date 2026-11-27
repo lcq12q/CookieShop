@@ -86,4 +86,17 @@ public class OrderItemDaoImpl implements IOrderItemDao {
 		}
 		return list;
 	}
+
+	/**
+	 * 在事务中删除某订单下的所有订单项。
+	 * 使用传入的 conn（与删除订单共用同一事务连接），保证原子性。
+	 */
+	@Override
+	public int deleteByOrderId(Connection conn, int orderId) throws Exception {
+		String sql = "DELETE FROM orderitem WHERE order_id = ?";
+		try (PreparedStatement ps = conn.prepareStatement(sql)) {
+			ps.setInt(1, orderId);
+			return ps.executeUpdate();
+		}
+	}
 }

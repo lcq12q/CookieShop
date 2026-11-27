@@ -12,6 +12,7 @@ import xyz.lcq12q.dao.impl.OrderDaoImpl;
 import xyz.lcq12q.dao.impl.OrderItemDaoImpl;
 import xyz.lcq12q.service.IOrderService;
 import xyz.lcq12q.utils.JDBCUtils;
+import xyz.lcq12q.utils.Page;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -90,6 +91,68 @@ public class OrderServiceImpl implements IOrderService {
 		}
 		return order;
 	}
+
+	/**
+	 * 后台：分页查询全部订单，并为每个订单装载订单明细（商品详情）。
+	 */
+	@Override
+	public Page<Order> queryAllOrders(int status, int pageNumber, int pageSize) {
+		List<Order> orders = orderDao.queryAllOrders(status, pageNumber, pageSize);
+		for (Order order : orders) {
+			order.setOrderItems(orderItemDao.queryItemsByOrderId(order.getId()));
+		}
+		Page<Order> page = new Page<>();
+		page.setList(orders);
+		page.setPageNumber(pageNumber);
+		page.setPageSize(pageSize);
+		page.setTotalCount(orderDao.countOrders(status));
+		return page;
+	}
+
+	/** 后台：按 id 查询订单详情，装载订单项（含下单用户名） */
+	@Override
+	public Order getOrderDetail(int orderId) {
+		Order order = orderDao.getOrderDetail(orderId);
+		if (order != null) {
+			order.setOrderItems(orderItemDao.queryItemsByOrderId(order.getId()));
+		}
+		return order;
+	}
+
+	/**
+	 * 后台：删除订单。开启事务，先删订单项（解除 orderitem 外键），再删订单主表。
+	 * @return >0 成功，0 订单不存在，-1 删除失败
+	 */
+	@Override
+	public int deleteOrder(int orderId) {
+		Connection conn = null;
+		try {
+			conn = JDBCUtils.getConnection();
+			conn.setAutoCommit(false);
+			orderItemDao.deleteByOrderId(conn, orderId);          // 先清订单项
+			int rows = orderDao.deleteOrder(conn, orderId);       // 再删订单
+			conn.commit();
+			return rows;
+		} catch (Exception e) {
+			e.printStackTrace();
+			if (conn != null) {
+				try {
+					conn.rollback();
+				} catch (SQLException ignore) {
+				}
+			}
+			return -1;
+		} finally {
+			JDBCUtils.close(null, conn);
+		}
+	}
+
+	/** 后台：管理员修改订单状态，直接透传 DAO 结果 */
+	@Override
+	public int updateOrderStatus(int orderId, int status) {
+		return orderDao.updateOrderStatusByAdmin(orderId, status);
+	}
+
 	void main() {
 		// 测试添加订单
 		OrderServiceImpl orderService = new OrderServiceImpl();

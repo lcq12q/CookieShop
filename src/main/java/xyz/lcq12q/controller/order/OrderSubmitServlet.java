@@ -45,12 +45,14 @@ public class OrderSubmitServlet extends HttpServlet {
 
 	@Override
 	protected void doPost(HttpServletRequest req, HttpServletResponse res) throws ServletException, IOException {
+		// 判断session中是否有登录用户和购物车
 		HttpSession session = req.getSession();
-		User user = (User) session.getAttribute("loginUser");
+		User loginUser = (User) session.getAttribute("loginUser");
 		Cart cart = (Cart) session.getAttribute("cart");
 
 		// 1. 必须登录才能下单（订单表使用 user_id 外键）
-		if (user == null) {
+		if (loginUser == null) {
+			req.setAttribute("errorMsg", "请先登录后再下单");
 			res.sendRedirect(req.getContextPath() + "/user_login.jsp");
 			return;
 		}
@@ -67,21 +69,21 @@ public class OrderSubmitServlet extends HttpServlet {
 		order.setStatus(1);                       // 1:未付款
 		order.setPaytype(1);                      // 1:支付宝（默认）
 		// 收货信息：优先使用确认页表单提交的值；若未填写则回退到用户默认资料
-		String orderName = trimTo(req.getParameter("name"), user.getName());
-		String orderPhone = trimTo(req.getParameter("phone"), user.getPhone());
-		String orderAddress = trimTo(req.getParameter("address"), user.getAddress());
+		String orderName = trimTo(req.getParameter("name"), loginUser.getName());
+		String orderPhone = trimTo(req.getParameter("phone"), loginUser.getPhone());
+		String orderAddress = trimTo(req.getParameter("address"), loginUser.getAddress());
 		order.setName(orderName);
 		order.setPhone(orderPhone);
 		order.setAddress(orderAddress);
 		order.setDatetime(LocalDateTime.now());
-		order.setUser(user);
+		order.setUser(loginUser);
 
 		// 3.1 若勾选“保存为默认收货地址”，把编辑后的地址回写到用户资料（session 中的 loginUser 即该对象引用，自动同步）
 		if ("on".equals(req.getParameter("saveAddress"))) {
-			user.setName(orderName);
-			user.setPhone(orderPhone);
-			user.setAddress(orderAddress);
-			userService.updateUserInfo(user);
+			loginUser.setName(orderName);
+			loginUser.setPhone(orderPhone);
+			loginUser.setAddress(orderAddress);
+			userService.updateUserInfo(loginUser);
 		}
 
 		// 4. 组装订单项

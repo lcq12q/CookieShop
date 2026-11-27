@@ -178,6 +178,44 @@ public class GoodsServiceImpl implements IGoodsService {
 		return page;
 	}
 
+	/**
+	 * 添加商品
+	 * @param goods 商品对象
+	 * @return 是否添加成功
+	 */
+	@Override
+	public boolean addGoods(Goods goods) {
+		boolean result = false;
+		try {
+			result = goodsDao.addGoods(goods);
+		} catch (Exception e) {
+			e.printStackTrace();
+			// 可以选择抛出自定义异常，或者记录日志
+			throw new RuntimeException("添加商品失败", e);
+		}
+		return result;
+	}
+
+	@Override
+	public boolean updateGoodsInfo(Goods goods) {
+		try {
+			return goodsDao.updateGoodsInfo(goods) > 0;
+		} catch (Exception e) {
+			e.printStackTrace();
+			return false;
+		}
+	}
+
+	@Override
+	public int deleteById(int id) {
+		try {
+			return goodsDao.deleteById(id);
+		} catch (Exception e) {
+			e.printStackTrace();
+			return 0;
+		}
+	}
+
 	void main() {
 		// 测试分页功能
 		GoodsServiceImpl goodsService = new GoodsServiceImpl();

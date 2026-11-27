@@ -1,5 +1,7 @@
 package xyz.lcq12q.service;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import xyz.lcq12q.bean.Goods;
 import xyz.lcq12q.utils.Page;
 
@@ -39,4 +41,13 @@ public interface IGoodsService {
 
 	// 通过id查询商品信息
 	Page<Goods> queryGoodsByTypeId(int typeid, int pageNumber, int pageSize);
+
+	// 添加商品
+	boolean addGoods(Goods goods);
+
+	// 完整修改商品信息
+	boolean updateGoodsInfo(Goods goods);
+
+	// 删除商品：1=成功，0=不存在/失败，-1=已关联订单不可删除
+	int deleteById(int id);
 }

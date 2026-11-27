@@ -31,8 +31,8 @@ import java.util.List;
  *
  * <p>若用户未登录则跳转到登录页；若购物车为空则回到购物车页。</p>
  */
-@WebServlet("/order_submit")
-public class OrderSubmitServlet extends HttpServlet {
+@WebServlet("/order_confirm")
+public class OrderConfirmServlet extends HttpServlet {
 
 	private IOrderService orderService = new OrderServiceImpl();
 	private IUserService userService = new UserServiceImpl();
@@ -62,16 +62,46 @@ public class OrderSubmitServlet extends HttpServlet {
 			return;
 		}
 
+		String name = req.getParameter("name");
+		String phone = req.getParameter("phone");
+		String address = req.getParameter("address");
+
+		if (name == null || name.trim().isEmpty() || phone == null || phone.trim().isEmpty() || address == null || address.trim().isEmpty()) {
+			req.setAttribute("errorMsg", "收货人、电话、地址均不能为空");
+			req.getRequestDispatcher("/order_confirm.jsp").forward(req, res);
+			return;
+		}
+
+		int paytype = Integer.parseInt(req.getParameter("paytype")); // 获取用户选择的支付方式
+
 		// 3. 组装订单主表
 		Order order = new Order();
+		order.setUser(loginUser); // 设置订单所属用户
 		order.setTotal(cart.getTotalPrice());
 		order.setAmount(cart.getTotalCount());
 		order.setStatus(1);                       // 1:未付款
-		order.setPaytype(1);                      // 1:支付宝（默认）
+		order.setPaytype(paytype);                // 设置支付方式
+		order.setPhone(trimTo(phone, loginUser.getPhone())); // 优先使用确认页表单提交的值；若未填写则回退到用户默认资料
+		order.setName(trimTo(name, loginUser.getName()));
+		order.setAddress(trimTo(address, loginUser.getAddress()));
+
+		order.setOrderItems(convertCartItemsToOrderItems(cart.getItems(), order)); // 设置订单项列表
+		// 存储订单
+		boolean flag = orderService.addOrder(order);
+		if (flag) {
+			// 下单成功，清空购物车
+			session.removeAttribute("cart");
+			req.setAttribute("order", order);
+			req.getRequestDispatcher("/order_success.jsp").forward(req, res);
+		} else {
+			req.setAttribute("errorMsg", "下单失败，请稍后再试");
+			req.getRequestDispatcher("/goods_cart.jsp").forward(req, res);
+		}
+
 		// 收货信息：优先使用确认页表单提交的值；若未填写则回退到用户默认资料
-		String orderName = trimTo(req.getParameter("name"), loginUser.getName());
-		String orderPhone = trimTo(req.getParameter("phone"), loginUser.getPhone());
-		String orderAddress = trimTo(req.getParameter("address"), loginUser.getAddress());
+		String orderName = trimTo(name, loginUser.getName());
+		String orderPhone = trimTo(phone, loginUser.getPhone());
+		String orderAddress = trimTo(address, loginUser.getAddress());
 		order.setName(orderName);
 		order.setPhone(orderPhone);
 		order.setAddress(orderAddress);
@@ -116,7 +146,29 @@ public class OrderSubmitServlet extends HttpServlet {
 	}
 
 	/**
-	 * 若提交值非空则采用提交值，否则回退到默认资料。
+	 * 私有方法，实现将List<CartItem>转换为List<OrderItem>
+	 * @param cartItems 购物车中的商品项
+	 * @param order 所属订单
+	 * @return 订单项列表
+	 */
+	private List<OrderItem> convertCartItemsToOrderItems(List<CartItem> cartItems, Order order) {
+	    List<OrderItem> orderItems = new ArrayList<>();
+	    for (CartItem cartItem : cartItems) {
+	        OrderItem orderItem = new OrderItem();
+	        orderItem.setGoods(cartItem.getGoods());
+	        orderItem.setAmount(cartItem.getQuantity());
+	        orderItem.setPrice(cartItem.getGoods().getPrice());
+	        orderItem.setOrder(order); // 设置外键，订单项所属订单
+	        orderItems.add(orderItem);
+	    }
+	    return orderItems;
+	}
+
+	/**
+	 * 将字符串去除首尾空白后返回；若为 null 或空白则返回 fallback
+	 * @param value
+	 * @param fallback
+	 * @return
 	 */
 	private static String trimTo(String value, String fallback) {
 		return (value != null && !value.trim().isEmpty()) ? value.trim() : fallback;
